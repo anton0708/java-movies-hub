@@ -7,6 +7,5 @@ public final class Json {
     public static final Gson GSON = new GsonBuilder().create();
 
     private Json() {
-        
     }
 }
