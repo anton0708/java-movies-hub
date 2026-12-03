@@ -6,5 +6,7 @@ import com.google.gson.GsonBuilder;
 public final class Json {
     public static final Gson GSON = new GsonBuilder().create();
 
-    private Json() {}
+    private Json() {
+        
+    }
 }
