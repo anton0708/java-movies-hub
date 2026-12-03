@@ -20,6 +20,6 @@ public class ErrorResponse {
     }
 
     public List<String> getDetails() {
-        return details;
+        return details;]
     }
 }
