@@ -1,9 +1,9 @@
 package ru.practicum.moviehub.http;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 import com.sun.net.httpserver.HttpExchange;
 import ru.practicum.moviehub.api.ErrorResponse;
-import ru.practicum.moviehub.model.Json;
 import ru.practicum.moviehub.model.Movie;
 import ru.practicum.moviehub.model.MovieRequest;
 import ru.practicum.moviehub.store.MoviesStore;
@@ -15,10 +15,11 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
-class MoviesHandler extends BaseHttpHandler {
+public class MoviesHandler extends BaseHttpHandler {
     private final MoviesStore store;
 
-    public MoviesHandler(MoviesStore store) {
+    public MoviesHandler(Gson gson, MoviesStore store) {
+        super(gson);
         this.store = store;
     }
 
@@ -48,7 +49,7 @@ class MoviesHandler extends BaseHttpHandler {
 
         MovieRequest req;
         try {
-            req = Json.GSON.fromJson(body, MovieRequest.class);
+            req = gson.fromJson(body, MovieRequest.class);
         } catch (JsonSyntaxException e) {
             sendJson(ex, 422, new ErrorResponse("Ошибка валидации",
                     List.of("некорректный JSON")));
@@ -60,24 +61,32 @@ class MoviesHandler extends BaseHttpHandler {
             return;
         }
 
-        // 4. Валидация
-        List<String> details = new ArrayList<>();
-        if (req.title == null || req.title.isEmpty()) {
-            details.add("название не должно быть пустым");
-        } else if (req.title.length() > 100) {
-            details.add("название не должно превышать 100 символов");
-        }
-        int currentYear = Year.now().getValue();
-        if (req.year == null || req.year < 1888 || req.year > currentYear + 1) {
-            details.add("год должен быть между 1888 и " + (currentYear + 1));
-        }
-
+        List<String> details = validate(req);   // ← вызов вынесенного метода
         if (!details.isEmpty()) {
             sendJson(ex, 422, new ErrorResponse("Ошибка валидации", details));
             return;
         }
 
-        Movie created = store.add(req.title, req.year);
+        Movie created = store.add(req.getTitle(), req.getYear());
         sendJson(ex, 201, created);
+    }
+
+    private List<String> validate(MovieRequest req) {
+        List<String> details = new ArrayList<>();
+
+        String title = req.getTitle();
+        if (title == null || title.isEmpty()) {
+            details.add("название не должно быть пустым");
+        } else if (title.length() > 100) {
+            details.add("название не должно превышать 100 символов");
+        }
+
+        Integer year = req.getYear();
+        int currentYear = Year.now().getValue();
+        if (year == null || year < 1888 || year > currentYear + 1) {
+            details.add("год должен быть между 1888 и " + (currentYear + 1));
+        }
+
+        return details;
     }
 }
